@@ -11,24 +11,37 @@
 <body>
 
 <main id="auth">
-  <h1>Meus Recursos</h1>
-  <p>Ganhos, despesas e projectos num só lugar, com relatório no fim de cada mês.</p>
-  <form id="f-auth">
-    <label>Email <input type="email" id="email" required autocomplete="email"></label>
-    <label>Palavra-passe <input type="password" id="pass" required minlength="6" autocomplete="current-password"></label>
-    <p id="auth-err" role="alert"></p>
-    <div class="row">
-      <button type="submit">Entrar</button>
-      <button type="button" id="criar" class="ghost">Criar conta</button>
-    </div>
-    <button type="button" id="google" class="ghost">Entrar com Google</button>
-  </form>
+  <section class="brand">
+    <div class="logo" aria-hidden="true">MR</div>
+    <h1>Meus Recursos</h1>
+    <p class="lead">Saiba para onde vai cada metical e quanto pode gastar hoje.</p>
+    <ul class="feats">
+      <li><b>Mentor financeiro</b>Escreva «gastei 350 no almoço» e ele regista.</li>
+      <li><b>Limites por categoria</b>Avisos aos 80% e aos 100%.</li>
+      <li><b>Metas de poupança</b>Veja quanto falta e quanto poupar por mês.</li>
+      <li><b>Relatório mensal</b>Exporte em PDF ou CSV.</li>
+    </ul>
+    <div class="demo"><span>Pode gastar hoje</span><b>1 250,00 MZN</b><i><u></u></i></div>
+  </section>
+  <section class="panel">
+    <div class="seg"><button type="button" id="m-in" aria-selected="true">Entrar</button><button type="button" id="m-new" aria-selected="false">Criar conta</button></div>
+    <h2 id="auth-t">Bem-vindo de volta</h2>
+    <form id="f-auth">
+      <label>Email <input type="email" id="email" required autocomplete="email"></label>
+      <label>Palavra-passe <span class="pw"><input type="password" id="pass" required minlength="6" autocomplete="current-password"><button type="button" id="ver" class="ghost">Ver</button></span></label>
+      <p id="auth-err" role="alert"></p>
+      <button type="submit" id="go">Entrar</button>
+      <button type="button" id="esqueci" class="link">Esqueci a palavra-passe</button>
+    </form>
+    <div class="or"><span>ou</span></div>
+    <button type="button" id="google" class="ghost">Continuar com Google</button>
+  </section>
 </main>
 
 <div id="app" hidden>
   <header>
     <h1>Meus Recursos</h1>
-    <input type="month" id="mes" aria-label="Mês">
+    <span id="quem"></span><input type="month" id="mes" aria-label="Mês">
     <button id="sair" class="ghost">Sair</button>
   </header>
   <nav id="tabs">
@@ -38,6 +51,7 @@
     <button data-t="cat">Categorias</button>
     <button data-t="rec">Recorrentes</button>
     <button data-t="proj">Projectos</button>
+    <button data-t="metas">Metas</button>
     <button data-t="rel">Relatório</button>
   </nav>
 
@@ -58,6 +72,9 @@
   <section class="tab" id="t-resumo" hidden>
     <div id="hero"></div>
     <div id="cards" class="cards"></div>
+    <div id="kpis" class="cards"></div>
+    <h2>Últimos 6 meses (verde ganhos, vermelho despesas)</h2>
+    <div id="trend" class="trend"></div>
     <h2>Dicas do mentor</h2>
     <div id="dicas"></div>
     <h2>Despesas por categoria</h2>
@@ -75,6 +92,7 @@
       <button type="submit">Guardar movimento</button>
     </form>
     <datalist id="cats"></datalist>
+    <div class="filtros"><input id="q" placeholder="Pesquisar descrição, categoria ou projecto" aria-label="Pesquisar"><select id="ft" aria-label="Tipo"><option value="">Todos</option><option value="despesa">Despesas</option><option value="ganho">Ganhos</option></select></div>
     <div class="scroll"><table id="lista"></table></div>
   </section>
 
@@ -101,6 +119,16 @@
     <div class="scroll"><table id="proj-lista"></table></div>
   </section>
 
+  <section class="tab" id="t-metas" hidden>
+    <form id="f-meta" class="grid">
+      <label>Meta <input name="nome" required placeholder="Ex.: Fundo de emergência"></label>
+      <label>Valor alvo (MZN) <input name="alvo" type="number" min="1" step="0.01" required></label>
+      <label>Prazo <input name="prazo" type="month"></label>
+      <button type="submit">Criar meta</button>
+    </form>
+    <div id="metas" class="metas"></div>
+  </section>
+
   <section class="tab" id="t-rel" hidden>
     <div class="row noprint">
       <button id="imprimir">Exportar PDF</button>
@@ -110,6 +138,7 @@
   </section>
 </div>
 
+<div id="toast" role="status" aria-live="polite"></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>

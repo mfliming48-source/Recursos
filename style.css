@@ -9,9 +9,6 @@ button.ghost{background:transparent;color:var(--forest);border:1px solid var(--f
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
 input,select{font:inherit;padding:.5rem;border:1px solid var(--line);border-radius:6px;background:#fff;width:100%}
 label{display:flex;flex-direction:column;gap:.25rem;font-size:.9rem;color:var(--muted)}
-#auth{max-width:420px;margin:10vh auto;padding:1.5rem}
-#auth p{color:var(--muted)}
-#auth form{display:grid;gap:.9rem;margin-top:1.5rem}
 #auth-err{color:var(--spend);min-height:1.2em;margin:0}
 .row{display:flex;gap:.6rem;flex-wrap:wrap}
 header{display:flex;align-items:center;gap:1rem;padding:1rem 1.25rem;background:var(--forest);color:#fff}
@@ -65,3 +62,46 @@ td input{width:9rem}
   #tabs button[aria-selected=true]{border-top-color:var(--warn)}
   header{padding-top:calc(1rem + env(safe-area-inset-top,0px))}
 }
+
+/* ---------- Login ---------- */
+#auth{display:grid;grid-template-columns:1.1fr 1fr;min-height:100vh}
+.brand{color:#fff;padding:clamp(1.5rem,5vw,4rem);display:flex;flex-direction:column;justify-content:center;gap:1rem;background:radial-gradient(circle at 15% 110%,rgba(200,150,46,.4),transparent 55%),repeating-conic-gradient(rgba(255,255,255,.05) 0 25%,transparent 0 50%) 0 0/48px 48px,var(--forest)}
+.logo{width:52px;height:52px;border-radius:14px;background:var(--warn);color:#2a1a00;display:grid;place-items:center;font:700 1.2rem "Bricolage Grotesque",system-ui,sans-serif}
+.brand h1{font-size:clamp(2rem,4vw,3.2rem);line-height:1.05}
+.lead{font-size:1.1rem;max-width:30ch;margin:0;opacity:.9}
+.feats{list-style:none;padding:0;margin:.5rem 0;display:grid;gap:.7rem;max-width:42ch}
+.feats li{border-left:3px solid var(--warn);padding-left:.8rem;font-size:.92rem;opacity:.9}
+.feats b{display:block}
+.demo{margin-top:1rem;max-width:300px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:1rem}
+.demo span{font-size:.85rem;opacity:.8}.demo b{display:block;font:700 1.9rem "Bricolage Grotesque",system-ui,sans-serif}
+.demo i{display:block;height:8px;border-radius:4px;background:rgba(255,255,255,.2);margin-top:.6rem;overflow:hidden}
+.demo u{display:block;height:100%;width:68%;background:var(--warn);animation:fill 1.4s .3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes fill{from{width:0}}
+.panel{display:flex;flex-direction:column;justify-content:center;gap:1rem;width:100%;max-width:400px;margin:0 auto;padding:2rem 1.5rem}
+.panel h2{margin:0;font-size:1.6rem}
+.seg{display:flex;background:var(--line);border-radius:999px;padding:4px}
+.seg button{flex:1;background:none;color:var(--muted);border-radius:999px}
+.seg button[aria-selected=true]{background:var(--forest);color:#fff}
+#f-auth{display:grid;gap:.9rem}
+.pw{display:flex;gap:.4rem}.pw button{padding:.4rem .8rem}
+.link{background:none;color:var(--forest);text-decoration:underline;padding:.2rem}
+.or{display:flex;align-items:center;gap:.8rem;color:var(--muted);font-size:.85rem}
+.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
+@media (max-width:860px){#auth{grid-template-columns:1fr}.feats{display:none}.brand{padding:1.5rem}.panel{padding-top:1rem}}
+
+/* ---------- Novas funcionalidades ---------- */
+#quem{font-size:.85rem;opacity:.8;max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trend{display:grid;grid-template-columns:repeat(6,1fr);gap:.6rem;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem}
+.tc{display:flex;flex-direction:column;align-items:center;gap:.3rem}
+.pair{height:90px;display:flex;align-items:flex-end;gap:3px}
+.pair i{width:14px;border-radius:4px 4px 0 0;background:var(--gain)}.pair i+i{background:var(--spend)}
+.tc small{color:var(--muted)}
+.filtros{display:flex;gap:.6rem}.filtros select{width:auto}
+.metas{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem}
+.meta{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem}
+.meta p{margin:.4rem 0}.meta .row input{flex:1;min-width:6rem}
+.pg{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin-top:.5rem}
+.pg i{display:block;height:100%;background:var(--gain);transition:width .5s}
+#toast{position:fixed;left:50%;bottom:calc(70px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--forest);color:#fff;padding:.6rem 1rem;border-radius:10px;opacity:0;pointer-events:none;transition:.25s;z-index:9}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
