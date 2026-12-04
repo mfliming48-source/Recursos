@@ -2,13 +2,13 @@ import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-ap
 import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import{getFirestore,collection,doc,addDoc,setDoc,deleteDoc,onSnapshot}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import{firebaseConfig}from"./firebase-config.js";
+import{slug,calcMes,gastoPorId,folga,dicas,interpretar}from"./mentor.js";
 
 const auth=getAuth(initializeApp(firebaseConfig)),db=getFirestore();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>new Intl.NumberFormat("pt-MZ",{style:"currency",currency:"MZN"}).format(n||0);
 const sum=a=>a.reduce((s,t)=>s+t.valor,0);
-const slug=s=>s.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"outros";
 const S={uid:null,tx:[],cats:[],rec:[],un:[],mes:new Date().toISOString().slice(0,7)};
 const col=n=>collection(db,"users",S.uid,n);
 const ref=(n,id)=>doc(db,"users",S.uid,n,id);
@@ -25,7 +25,7 @@ onAuthStateChanged(auth,u=>{
   S.un.forEach(f=>f());S.un=[];
   $("auth").hidden=!!u;$("app").hidden=!u;
   if(!u){S.uid=null;return}
-  S.uid=u.uid;
+  S.uid=u.uid;iniciarChat();
   const sub=(n,k)=>onSnapshot(col(n),s=>{S[k]=s.docs.map(d=>({id:d.id,...d.data()}));render()});
   S.un=[sub("transacoes","tx"),sub("categorias","cats"),sub("recorrentes","rec")];
 });
@@ -89,6 +89,9 @@ function render(){
   const l=mTx(),g=sum(ganhos(l)),d=sum(despesas(l));
   $("cards").innerHTML=`<div class="c"><span>Ganhos</span><b class="pos">${fmt(g)}</b></div><div class="c"><span>Despesas</span><b class="neg">${fmt(d)}</b></div><div class="c"><span>Saldo do mês</span><b class="${g>=d?"pos":"neg"}">${fmt(g-d)}</b></div>`;
   $("bars").innerHTML=barras(l);
+  const f=folga(S.tx,S.cats,S.mes);
+  $("hero").innerHTML=`<div class="hero"><small>${f.dias?"Pode gastar hoje":"Folga variável do mês"}</small><div class="big">${fmt(f.dias?f.dia:f.rest)}</div><p>${f.dias?`Faltam ${f.dias} dias. Renda e poupança ficam de fora.`:"Soma do que sobra nos limites variáveis."}</p></div>`;
+  $("dicas").innerHTML=dicas(S.tx,S.cats,S.mes,fmt).map(x=>`<div class="tip"><div class="av">M</div><div>${esc(x)}</div></div>`).join("");
   $("cats").innerHTML=S.cats.map(c=>`<option value="${esc(c.nome)}">`).join("");
 
   $("lista").innerHTML=th("Data","Descrição","Categoria","Projecto","#Valor","")+(l.map(t=>`<tr><td>${esc(t.data)}</td><td>${esc(t.descricao)}</td><td>${esc(t.categoria)}</td><td>${esc(t.projecto)}</td><td class="n ${t.tipo==="ganho"?"pos":"neg"}">${t.tipo==="ganho"?"+":"−"}${fmt(t.valor)}</td><td><button data-del="transacoes:${t.id}">Apagar</button></td></tr>`).join("")||'<tr><td colspan="6" class="empty">Nenhum movimento neste mês.</td></tr>');
@@ -127,3 +130,43 @@ $("csv").onclick=()=>{
   a.href=URL.createObjectURL(new Blob(["\ufeff"+linhas.map(r=>r.map(q).join(";")).join("\n")],{type:"text/csv"}));
   a.download=`movimentos-${S.mes}.csv`;a.click();
 };
+
+/* ---------- Mentor ---------- */
+// Fase 1: interpretar() local. Fase 2: trocar por uma Cloud Function que chama o Claude (tool use)
+// e devolve o mesmo formato {acao,...}. A chave da API nunca fica nesta app.
+const dizer=(c,h)=>{const m=$("msgs"),e=document.createElement("div");e.className=c;e.innerHTML=h;m.appendChild(e);e.scrollIntoView({block:"end"})};
+function iniciarChat(){$("msgs").innerHTML="";dizer("b m","Olá! Sou o seu mentor financeiro. Diga-me o que gastou ou recebeu e eu organizo tudo. Escreva «como estou?» para ver o resumo do mês.")}
+
+async function perguntar(texto){
+  dizer("b u",esc(texto));
+  const a=interpretar(texto);
+  try{
+    if(a.acao==="registar"){
+      const nova={tipo:a.tipo,valor:a.valor,data:hoje(),categoria:a.categoria,descricao:a.descricao,projecto:""};
+      await garantirCat(a.categoria,a.tipo);
+      await addDoc(col("transacoes"),nova);
+      const lista=[...S.tx,nova],cat=S.cats.find(c=>c.id===slug(a.categoria)),lim=cat?.limite||0,v=gastoPorId(lista,S.mes)[slug(a.categoria)]||0;
+      let msg=a.tipo==="ganho"?`Boa! Sugiro guardar 20% (${fmt(a.valor*.2)}) na poupança.`
+        :!lim?`${esc(a.categoria)} ainda não tem limite. Diga «limite de ${esc(a.categoria.toLowerCase())} 2000» para definir.`
+        :v>lim?`Passou o limite de ${esc(a.categoria)} em ${fmt(v-lim)}.`
+        :v/lim>=.8?`Atenção: já usou ${Math.round(v/lim*100)}% do limite de ${esc(a.categoria)}.`
+        :`Em ${esc(a.categoria)} ainda tem ${fmt(lim-v)}.`;
+      const f=folga(lista,S.cats,S.mes);if(f.dias&&a.tipo==="despesa")msg+=` Hoje pode gastar cerca de <b>${fmt(f.dia)}</b>.`;
+      dizer("rec",`<b>${a.tipo==="ganho"?"Ganho":"Despesa"} registado</b><span>Valor</span><span>${fmt(a.valor)}</span><span>Categoria</span><span>${esc(a.categoria)}</span>`);
+      dizer("b m",msg);
+    }else if(a.acao==="limite"){
+      const alvo=S.cats.find(c=>c.tipo==="despesa"&&c.id.startsWith(slug(a.categoria).slice(0,4)));
+      const nome=alvo?alvo.nome:a.categoria[0].toUpperCase()+a.categoria.slice(1);
+      await setDoc(ref("categorias",slug(nome)),{nome,tipo:"despesa",limite:a.valor},{merge:true});
+      dizer("b m",`Feito: limite mensal de <b>${esc(nome)}</b> em <b>${fmt(a.valor)}</b>.`);
+    }else if(a.acao==="resumo"){
+      const{g,d}=calcMes(S.tx,S.mes),f=folga(S.tx,S.cats,S.mes);
+      dizer("b m",`Este mês ganhou <b>${fmt(g)}</b> e gastou <b>${fmt(d)}</b>, saldo de <b>${fmt(g-d)}</b>.${f.dias?` Pode gastar cerca de <b>${fmt(f.dia)}</b> por dia nos próximos ${f.dias} dias.`:""}<br><br>${dicas(S.tx,S.cats,S.mes,fmt).slice(0,2).map(esc).join("<br><br>")}`);
+    }else if(a.acao==="hoje"){
+      const f=folga(S.tx,S.cats,S.mes);
+      dizer("b m",f.dias?`Tem <b>${fmt(f.rest)}</b> livres em gastos variáveis. Para chegar ao fim do mês, gaste até <b>${fmt(f.dia)}</b> hoje.`:"Escolha o mês actual para ver o limite diário.");
+    }else dizer("b m","Não percebi. Tente «gastei 350 no almoço», «recebi 3000 de biscate», «como estou?» ou «limite de lazer 3000».");
+  }catch(e){dizer("b m","Não consegui guardar agora. Verifique a ligação e tente outra vez.")}
+}
+$("f-chat").onsubmit=e=>{e.preventDefault();const v=$("inp").value.trim();if(v){$("inp").value="";perguntar(v)}};
+document.querySelectorAll(".chip").forEach(b=>b.onclick=()=>perguntar(b.textContent));

@@ -2,7 +2,7 @@
 <html lang="pt">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Meus Recursos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&display=swap" rel="stylesheet">
@@ -32,6 +32,7 @@
     <button id="sair" class="ghost">Sair</button>
   </header>
   <nav id="tabs">
+    <button data-t="mentor">Mentor</button>
     <button data-t="resumo">Resumo</button>
     <button data-t="mov">Movimentos</button>
     <button data-t="cat">Categorias</button>
@@ -40,8 +41,25 @@
     <button data-t="rel">Relatório</button>
   </nav>
 
-  <section class="tab" id="t-resumo">
+  <section class="tab" id="t-mentor">
+    <div id="msgs" aria-live="polite"></div>
+    <div class="chips">
+      <button type="button" class="chip ghost">Como estou este mês?</button>
+      <button type="button" class="chip ghost">Quanto posso gastar hoje?</button>
+      <button type="button" class="chip ghost">Gastei 350 no almoço</button>
+      <button type="button" class="chip ghost">Limite de lazer 3000</button>
+    </div>
+    <form id="f-chat" class="sendbar">
+      <input id="inp" placeholder="Fale com o mentor" aria-label="Mensagem" autocomplete="off">
+      <button type="submit">Enviar</button>
+    </form>
+  </section>
+
+  <section class="tab" id="t-resumo" hidden>
+    <div id="hero"></div>
     <div id="cards" class="cards"></div>
+    <h2>Dicas do mentor</h2>
+    <div id="dicas"></div>
     <h2>Despesas por categoria</h2>
     <div id="bars"></div>
   </section>

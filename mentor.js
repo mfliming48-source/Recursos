@@ -1,0 +1,62 @@
+// Motor do mentor: funções puras, sem Firebase nem DOM.
+// A IA só interpreta e explica; todos os números vêm daqui.
+// Estas funções e o formato de interpretar() são o contrato a replicar em Kotlin / Cloud Functions.
+
+export const slug=s=>s.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"outros";
+const FIXAS=["renda","poupanca"]; // não entram no limite diário
+
+export function calcMes(tx,mes){
+  let g=0,d=0;
+  tx.filter(t=>t.data?.startsWith(mes)).forEach(t=>t.tipo==="ganho"?g+=t.valor:d+=t.valor);
+  return{g,d};
+}
+
+export function gastoPorId(tx,mes){
+  const m={};
+  tx.filter(t=>t.data?.startsWith(mes)&&t.tipo==="despesa").forEach(t=>{const k=slug(t.categoria);m[k]=(m[k]||0)+t.valor});
+  return m;
+}
+
+// Quanto sobra nos limites variáveis e quanto pode gastar por dia (só no mês actual).
+export function folga(tx,cats,mes,hoje=new Date()){
+  const sp=gastoPorId(tx,mes);
+  const rest=cats.filter(c=>c.tipo==="despesa"&&c.limite>0&&!FIXAS.includes(c.id))
+    .reduce((s,c)=>s+Math.max(0,c.limite-(sp[c.id]||0)),0);
+  const atual=hoje.toISOString().slice(0,7)===mes;
+  const dias=atual?new Date(hoje.getFullYear(),hoje.getMonth()+1,0).getDate()-hoje.getDate()+1:null;
+  return{rest,dias,dia:dias?rest/dias:null};
+}
+
+// Conselhos baseados em regras (texto simples, sem HTML).
+export function dicas(tx,cats,mes,fmt){
+  const{g,d}=calcMes(tx,mes),sp=gastoPorId(tx,mes),out=[];
+  cats.filter(c=>c.tipo==="despesa"&&c.limite>0).forEach(c=>{
+    const v=sp[c.id]||0,p=v/c.limite;
+    if(p>1)out.push(`Passou o limite de ${c.nome} em ${fmt(v-c.limite)}. Vale a pena travar nesta categoria até ao fim do mês.`);
+    else if(p>=.8)out.push(`Já usou ${Math.round(p*100)}% do limite de ${c.nome}. Sobram ${fmt(c.limite-v)}.`);
+  });
+  const pc=cats.find(c=>c.id==="poupanca");
+  if(pc&&pc.limite>0&&!(sp.poupanca>0)&&g>d)out.push(`Ainda não reservou a poupança deste mês (${fmt(pc.limite)}). Pagar-se a si primeiro protege o objectivo.`);
+  if(!out.length)out.push(g||d?"Está tudo dentro dos limites. Continue assim.":"Registe o primeiro ganho e a primeira despesa para eu começar a acompanhar o mês.");
+  return out.slice(0,3);
+}
+
+// Texto livre -> acção estruturada. Na fase 2 o Claude (tool use) devolve este mesmo formato.
+const num=s=>parseFloat(String(s).replace(/[.\s]/g,""));
+export function interpretar(texto){
+  const t=texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  const lm=t.match(/limite\s+(?:de\s+|do\s+|da\s+)?([a-z]+)\s+(?:de\s+)?(\d[\d.\s]*)/);
+  if(lm)return{acao:"limite",categoria:lm[1],valor:num(lm[2])};
+  if(/como estou|resumo|balanco/.test(t))return{acao:"resumo"};
+  const m=t.match(/(\d{1,3}(?:[.\s]\d{3})+|\d+)/);
+  if(/posso gastar|hoje/.test(t)&&!m)return{acao:"hoje"};
+  if(!m)return{acao:null};
+  const ganho=/recebi|salario|ganhei|biscate|entrou/.test(t);
+  let categoria="Outros";
+  if(ganho)categoria=/salario/.test(t)?"Salário":"Biscates";
+  else if(/almoco|jantar|comida|mercado|pao|lanche|cafe/.test(t))categoria="Alimentação";
+  else if(/chapa|taxi|txopela|combust|gasolina|transporte/.test(t))categoria="Transporte";
+  else if(/cinema|cerveja|festa|saida|jogo|passeio/.test(t))categoria="Lazer";
+  else if(/renda|luz|agua|internet|credelec/.test(t))categoria="Renda";
+  return{acao:"registar",tipo:ganho?"ganho":"despesa",valor:num(m[1]),categoria,descricao:texto.trim()};
+}
