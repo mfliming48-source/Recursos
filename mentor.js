@@ -3,13 +3,16 @@
 // Estas funções e o formato de interpretar() são o contrato a replicar em Kotlin / Cloud Functions.
 
 export const slug=s=>s.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"outros";
-export const isoLocal=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const FIXAS=["renda","poupanca"]; // não entram no limite diário
+const p2=n=>String(n).padStart(2,"0");
+// Data local (evita o erro de fuso horário do toISOString, que em Maputo dá o dia anterior após a meia-noite)
+export const hojeISO=(d=new Date())=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
 
+// g = ganhos, d = despesas reais, p = poupado. Poupança não é despesa: continua a ser seu.
 export function calcMes(tx,mes){
-  let g=0,d=0;
-  tx.filter(t=>t.data?.startsWith(mes)).forEach(t=>t.tipo==="ganho"?g+=t.valor:d+=t.valor);
-  return{g,d};
+  let g=0,d=0,p=0;
+  tx.filter(t=>t.data?.startsWith(mes)).forEach(t=>{if(t.tipo==="ganho")g+=t.valor;else if(slug(t.categoria)==="poupanca")p+=t.valor;else d+=t.valor});
+  return{g,d,p};
 }
 
 export function gastoPorId(tx,mes){
@@ -23,24 +26,9 @@ export function folga(tx,cats,mes,hoje=new Date()){
   const sp=gastoPorId(tx,mes);
   const rest=cats.filter(c=>c.tipo==="despesa"&&c.limite>0&&!FIXAS.includes(c.id))
     .reduce((s,c)=>s+Math.max(0,c.limite-(sp[c.id]||0)),0);
-  const atual=isoLocal(hoje).slice(0,7)===mes;
+  const atual=hojeISO(hoje).slice(0,7)===mes;
   const dias=atual?new Date(hoje.getFullYear(),hoje.getMonth()+1,0).getDate()-hoje.getDate()+1:null;
   return{rest,dias,dia:dias?rest/dias:null};
-}
-
-// Projecção das despesas no fim do mês: fixas ficam como estão, as variáveis seguem o ritmo diário.
-export function projecao(tx,mes,hoje=new Date()){
-  if(isoLocal(hoje).slice(0,7)!==mes)return null;
-  const sp=gastoPorId(tx,mes),fixas=FIXAS.reduce((s,k)=>s+(sp[k]||0),0),{d}=calcMes(tx,mes);
-  return fixas+(d-fixas)/hoje.getDate()*new Date(hoje.getFullYear(),hoje.getMonth()+1,0).getDate();
-}
-
-// Nota 0-100: metade pelos limites respeitados, metade pela poupança (20% dos ganhos = nota máxima).
-export function saude(tx,cats,mes){
-  const{g,d}=calcMes(tx,mes);if(!g&&!d)return null;
-  const sp=gastoPorId(tx,mes),ls=cats.filter(c=>c.tipo==="despesa"&&c.limite>0);
-  const ok=ls.length?ls.filter(c=>(sp[c.id]||0)<=c.limite).length/ls.length:1;
-  return Math.round(ok*50+(g?Math.max(0,Math.min(1,(g-d)/g/.2)):0)*50);
 }
 
 // Conselhos baseados em regras (texto simples, sem HTML).
@@ -53,19 +41,26 @@ export function dicas(tx,cats,mes,fmt){
   });
   const pc=cats.find(c=>c.id==="poupanca");
   if(pc&&pc.limite>0&&!(sp.poupanca>0)&&g>d)out.push(`Ainda não reservou a poupança deste mês (${fmt(pc.limite)}). Pagar-se a si primeiro protege o objectivo.`);
-  const pr=projecao(tx,mes);if(pr&&g&&pr>g)out.unshift(`A este ritmo vai gastar cerca de ${fmt(pr)} até ao fim do mês, acima dos ${fmt(g)} que ganhou. Corte nos gastos variáveis.`);
+  const taxa=g?(g-d)/g:0;
+  if(g&&taxa<.1)out.push(`Está a guardar só ${Math.round(taxa*100)}% do que ganha. Uma meta saudável é 20%, ou seja ${fmt(g*.2)} por mês.`);
+  const dh=new Date();
+  if(hojeISO(dh).slice(0,7)===mes&&dh.getDate()>=5){
+    const vs=cats.filter(c=>c.tipo==="despesa"&&c.limite>0&&!FIXAS.includes(c.id)),lim=vs.reduce((s,c)=>s+c.limite,0),gv=vs.reduce((s,c)=>s+(sp[c.id]||0),0);
+    const proj=gv/dh.getDate()*new Date(dh.getFullYear(),dh.getMonth()+1,0).getDate();
+    if(lim&&proj>lim)out.push(`Ao ritmo actual vai gastar cerca de ${fmt(proj)} em gastos variáveis, acima dos seus limites (${fmt(lim)}). Reduza o ritmo diário.`);
+  }
   if(!out.length)out.push(g||d?"Está tudo dentro dos limites. Continue assim.":"Registe o primeiro ganho e a primeira despesa para eu começar a acompanhar o mês.");
   return out.slice(0,3);
 }
 
 // Texto livre -> acção estruturada. Na fase 2 o Claude (tool use) devolve este mesmo formato.
-const num=s=>parseFloat(String(s).replace(/[.\s]/g,"").replace(",","."));
+const num=s=>parseFloat(String(s).replace(/[.\s]/g,""));
 export function interpretar(texto){
   const t=texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   const lm=t.match(/limite\s+(?:de\s+|do\s+|da\s+)?([a-z]+)\s+(?:de\s+)?(\d[\d.\s]*)/);
   if(lm)return{acao:"limite",categoria:lm[1],valor:num(lm[2])};
   if(/como estou|resumo|balanco/.test(t))return{acao:"resumo"};
-  const m=t.match(/(\d{1,3}(?:[.\s]\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)/);
+  const m=t.match(/(\d{1,3}(?:[.\s]\d{3})+|\d+)/);
   if(/posso gastar|hoje/.test(t)&&!m)return{acao:"hoje"};
   if(!m)return{acao:null};
   const ganho=/recebi|salario|ganhei|biscate|entrou/.test(t);
@@ -76,4 +71,31 @@ export function interpretar(texto){
   else if(/cinema|cerveja|festa|saida|jogo|passeio/.test(t))categoria="Lazer";
   else if(/renda|luz|agua|internet|credelec/.test(t))categoria="Renda";
   return{acao:"registar",tipo:ganho?"ganho":"despesa",valor:num(m[1]),categoria,descricao:texto.trim()};
+}
+
+// Últimos n meses (ganhos, despesas, poupado) para o gráfico de tendência.
+export function serie(tx,mes,n=6){
+  const[y,m]=mes.split("-").map(Number),out=[];
+  for(let i=n-1;i>=0;i--){const dt=new Date(y,m-1-i,1),k=`${dt.getFullYear()}-${p2(dt.getMonth()+1)}`;out.push({mes:k,...calcMes(tx,k)})}
+  return out;
+}
+
+// Saúde financeira 0-100: poupança (40) + disciplina nos limites (30) + reserva de emergência (30).
+export function saude(tx,cats,mes){
+  const{g,d}=calcMes(tx,mes),sp=gastoPorId(tx,mes),taxa=g?(g-d)/g:0;
+  const cl=cats.filter(c=>c.tipo==="despesa"&&c.limite>0);
+  const disc=cl.length?cl.filter(c=>(sp[c.id]||0)<=c.limite).length/cl.length:.5;
+  let patr=0;tx.forEach(t=>{if(t.data?.slice(0,7)<=mes){if(t.tipo==="ganho")patr+=t.valor;else if(slug(t.categoria)!=="poupanca")patr-=t.valor}});
+  const s3=serie(tx,mes,3).filter(x=>x.d>0),med=s3.length?s3.reduce((a,x)=>a+x.d,0)/s3.length:0;
+  const meses=med?Math.max(0,patr)/med:0;
+  const pts=Math.round(Math.min(40,Math.max(0,taxa/.2*40))+disc*30+Math.min(30,meses/3*30));
+  return{pts,taxa,disc,meses,nivel:pts>=75?"Excelente":pts>=50?"Boa":pts>=30?"A melhorar":"Atenção"};
+}
+
+// Progresso de uma meta: o valor poupado é a soma das transacções com metaId (sem duplicar dados).
+export function metaInfo(m,tx,hoje=new Date()){
+  const atual=tx.filter(t=>t.metaId===m.id).reduce((s,t)=>s+t.valor,0);
+  const[y,mm]=(m.prazo||hojeISO(hoje).slice(0,7)).split("-").map(Number);
+  const meses=Math.max(1,(y-hoje.getFullYear())*12+(mm-1-hoje.getMonth())+1),falta=Math.max(0,m.alvo-atual);
+  return{atual,falta,meses,mensal:falta/meses,pct:Math.min(100,m.alvo?atual/m.alvo*100:0)};
 }

@@ -12,46 +12,52 @@
 
 <main id="auth">
   <section class="brand">
-    <div class="logo" aria-hidden="true">MR</div>
-    <h1>Meus Recursos</h1>
-    <p class="lead">Saiba para onde vai cada metical e quanto pode gastar hoje.</p>
-    <ul class="feats">
-      <li><b>Mentor financeiro</b>Escreva «gastei 350 no almoço» e ele regista.</li>
-      <li><b>Limites por categoria</b>Avisos aos 80% e aos 100%.</li>
-      <li><b>Metas de poupança</b>Veja quanto falta e quanto poupar por mês.</li>
-      <li><b>Relatório mensal</b>Exporte em PDF ou CSV.</li>
-    </ul>
-    <div class="demo"><span>Pode gastar hoje</span><b>1 250,00 MZN</b><i><u></u></i></div>
+    <div class="logo"><span class="mark">M</span> Meus Recursos</div>
+    <h1>O seu dinheiro, com um mentor ao seu lado.</h1>
+    <p>Registe gastos em linguagem natural, controle limites, cumpra metas e saiba sempre quanto pode gastar hoje.</p>
+    <div class="demo" aria-hidden="true">
+      <small>Pode gastar hoje</small>
+      <div class="big">1.240 <em>MT</em></div>
+      <div class="dbar"><i></i></div>
+      <div class="dchat"><span class="u">Gastei 350 no almoço</span><span class="m">Registado em Alimentação. Ainda tem 2.100 MT este mês.</span></div>
+    </div>
+    <ul class="pts"><li>Mentor que entende linguagem natural</li><li>Limites por categoria com alertas</li><li>Metas de poupança e saúde financeira</li><li>Relatório mensal pronto a exportar</li></ul>
   </section>
-  <section class="panel">
-    <div class="seg"><button type="button" id="m-in" aria-selected="true">Entrar</button><button type="button" id="m-new" aria-selected="false">Criar conta</button></div>
+  <section class="painel">
+    <div class="seg" role="group" aria-label="Acesso">
+      <button type="button" id="m-entrar" aria-selected="true">Entrar</button>
+      <button type="button" id="m-criar" aria-selected="false">Criar conta</button>
+    </div>
     <h2 id="auth-t">Bem-vindo de volta</h2>
+    <p id="auth-sub">Entre para ver o seu mês.</p>
     <form id="f-auth">
-      <label>Email <input type="email" id="email" required autocomplete="email"></label>
-      <label>Palavra-passe <span class="pw"><input type="password" id="pass" required minlength="6" autocomplete="current-password"><button type="button" id="ver" class="ghost">Ver</button></span></label>
+      <label>Email <input type="email" id="email" required autocomplete="email" placeholder="voce@exemplo.com"></label>
+      <label>Palavra-passe <span class="pw"><input type="password" id="pass" required minlength="6" autocomplete="current-password" placeholder="Mínimo 6 caracteres"><button type="button" id="ver" class="ghost">Ver</button></span></label>
       <p id="auth-err" role="alert"></p>
-      <button type="submit" id="go">Entrar</button>
+      <button type="submit" id="ok" class="cta">Entrar</button>
       <button type="button" id="esqueci" class="link">Esqueci a palavra-passe</button>
+      <div class="ou"><span>ou</span></div>
+      <button type="button" id="google" class="ghost">Continuar com Google</button>
     </form>
-    <div class="or"><span>ou</span></div>
-    <button type="button" id="google" class="ghost">Continuar com Google</button>
+    <p class="nota">Os seus dados ficam na sua conta e só você os vê.</p>
   </section>
 </main>
 
 <div id="app" hidden>
   <header>
     <h1>Meus Recursos</h1>
-    <span id="quem"></span><input type="month" id="mes" aria-label="Mês">
+    <span id="ola" class="ola"></span>
+    <input type="month" id="mes" aria-label="Mês">
     <button id="sair" class="ghost">Sair</button>
   </header>
   <nav id="tabs">
     <button data-t="mentor">Mentor</button>
     <button data-t="resumo">Resumo</button>
     <button data-t="mov">Movimentos</button>
+    <button data-t="metas">Metas</button>
     <button data-t="cat">Categorias</button>
     <button data-t="rec">Recorrentes</button>
     <button data-t="proj">Projectos</button>
-    <button data-t="metas">Metas</button>
     <button data-t="rel">Relatório</button>
   </nav>
 
@@ -72,13 +78,14 @@
   <section class="tab" id="t-resumo" hidden>
     <div id="hero"></div>
     <div id="cards" class="cards"></div>
-    <div id="kpis" class="cards"></div>
-    <h2>Últimos 6 meses (verde ganhos, vermelho despesas)</h2>
-    <div id="trend" class="trend"></div>
+    <div id="saude" class="saude"></div>
     <h2>Dicas do mentor</h2>
     <div id="dicas"></div>
     <h2>Despesas por categoria</h2>
     <div id="bars"></div>
+    <h2>Últimos 6 meses</h2>
+    <div class="legend"><span class="g">Ganhos</span><span class="s">Despesas</span></div>
+    <div id="trend" class="trend"></div>
   </section>
 
   <section class="tab" id="t-mov" hidden>
@@ -92,8 +99,17 @@
       <button type="submit">Guardar movimento</button>
     </form>
     <datalist id="cats"></datalist>
-    <div class="filtros"><input id="q" placeholder="Pesquisar descrição, categoria ou projecto" aria-label="Pesquisar"><select id="ft" aria-label="Tipo"><option value="">Todos</option><option value="despesa">Despesas</option><option value="ganho">Ganhos</option></select></div>
     <div class="scroll"><table id="lista"></table></div>
+  </section>
+
+  <section class="tab" id="t-metas" hidden>
+    <form id="f-meta" class="grid">
+      <label>Meta <input name="nome" required placeholder="Ex.: Fundo de emergência"></label>
+      <label>Valor alvo (MZN) <input name="alvo" type="number" min="1" step="0.01" required></label>
+      <label>Prazo <input name="prazo" type="month" required></label>
+      <button type="submit">Criar meta</button>
+    </form>
+    <div id="metas-lista"></div>
   </section>
 
   <section class="tab" id="t-cat" hidden>
@@ -117,16 +133,6 @@
   <section class="tab" id="t-proj" hidden>
     <p>Os projectos agrupam os movimentos que tenham o mesmo nome no campo Projecto.</p>
     <div class="scroll"><table id="proj-lista"></table></div>
-  </section>
-
-  <section class="tab" id="t-metas" hidden>
-    <form id="f-meta" class="grid">
-      <label>Meta <input name="nome" required placeholder="Ex.: Fundo de emergência"></label>
-      <label>Valor alvo (MZN) <input name="alvo" type="number" min="1" step="0.01" required></label>
-      <label>Prazo <input name="prazo" type="month"></label>
-      <button type="submit">Criar meta</button>
-    </form>
-    <div id="metas" class="metas"></div>
   </section>
 
   <section class="tab" id="t-rel" hidden>

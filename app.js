@@ -1,28 +1,30 @@
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut,sendPasswordResetEmail}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import{getFirestore,collection,doc,addDoc,setDoc,deleteDoc,onSnapshot,increment}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import{getFirestore,collection,doc,addDoc,setDoc,deleteDoc,onSnapshot}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import{firebaseConfig}from"./firebase-config.js";
-import{slug,calcMes,gastoPorId,folga,dicas,interpretar,isoLocal,projecao,saude}from"./mentor.js";
+import{slug,hojeISO,calcMes,gastoPorId,folga,dicas,interpretar,serie,saude,metaInfo}from"./mentor.js";
 
 const auth=getAuth(initializeApp(firebaseConfig)),db=getFirestore();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>new Intl.NumberFormat("pt-MZ",{style:"currency",currency:"MZN"}).format(n||0);
 const sum=a=>a.reduce((s,t)=>s+t.valor,0);
-const S={uid:null,tx:[],cats:[],rec:[],un:[],metas:[],mes:isoLocal().slice(0,7)};
+const S={uid:null,tx:[],cats:[],rec:[],metas:[],un:[],mes:hojeISO().slice(0,7)};
 const col=n=>collection(db,"users",S.uid,n);
 const ref=(n,id)=>doc(db,"users",S.uid,n,id);
 
 /* ---------- Autenticação ---------- */
-const erro=e=>{$("auth-err").textContent=["auth/invalid-credential","auth/wrong-password","auth/user-not-found"].includes(e.code)?"Email ou palavra-passe incorrectos.":e.code==="auth/email-already-in-use"?"Este email já tem conta. Use Entrar.":e.code==="auth/weak-password"?"A palavra-passe precisa de pelo menos 6 caracteres.":e.code==="auth/popup-closed-by-user"?"":e.message};
+const erro=e=>{$("auth-err").textContent=["auth/invalid-credential","auth/wrong-password","auth/user-not-found"].includes(e.code)?"Email ou palavra-passe incorrectos.":e.code==="auth/email-already-in-use"?"Este email já tem conta. Use Entrar.":e.message};
 const tentar=f=>async()=>{$("auth-err").textContent="";try{await f()}catch(e){erro(e)}};
-const aviso=t=>{const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(aviso.t);aviso.t=setTimeout(()=>e.classList.remove("on"),2600)};
-let modo="in";
-const setModo=m=>{modo=m;$("m-in").setAttribute("aria-selected",m==="in");$("m-new").setAttribute("aria-selected",m==="new");$("go").textContent=m==="in"?"Entrar":"Criar conta";$("auth-t").textContent=m==="in"?"Bem-vindo de volta":"Crie a sua conta";$("pass").autocomplete=m==="in"?"current-password":"new-password";$("auth-err").textContent=""};
-$("m-in").onclick=()=>setModo("in");$("m-new").onclick=()=>setModo("new");
-$("ver").onclick=()=>{const v=$("pass").type==="password";$("pass").type=v?"text":"password";$("ver").textContent=v?"Ocultar":"Ver"};
-$("f-auth").onsubmit=e=>{e.preventDefault();const em=$("email").value,pw=$("pass").value;tentar(()=>modo==="in"?signInWithEmailAndPassword(auth,em,pw):createUserWithEmailAndPassword(auth,em,pw))()};
-$("esqueci").onclick=tentar(async()=>{const em=$("email").value;if(!em){$("auth-err").textContent="Escreva o seu email acima e toque outra vez.";return}await sendPasswordResetEmail(auth,em);aviso("Enviámos um link para redefinir a palavra-passe.")});
+let modo="entrar";
+const setModo=m=>{modo=m;$("m-entrar").setAttribute("aria-selected",m==="entrar");$("m-criar").setAttribute("aria-selected",m==="criar");
+  $("auth-t").textContent=m==="entrar"?"Bem-vindo de volta":"Crie a sua conta";
+  $("auth-sub").textContent=m==="entrar"?"Entre para ver o seu mês.":"Leva menos de um minuto e é gratuito.";
+  $("ok").textContent=m==="entrar"?"Entrar":"Criar conta";$("pass").autocomplete=m==="entrar"?"current-password":"new-password";$("auth-err").textContent=""};
+$("m-entrar").onclick=()=>setModo("entrar");$("m-criar").onclick=()=>setModo("criar");
+$("f-auth").onsubmit=e=>{e.preventDefault();const em=$("email").value,pw=$("pass").value;tentar(()=>modo==="entrar"?signInWithEmailAndPassword(auth,em,pw):createUserWithEmailAndPassword(auth,em,pw))()};
+$("ver").onclick=()=>{const p=$("pass"),v=p.type==="password";p.type=v?"text":"password";$("ver").textContent=v?"Ocultar":"Ver"};
+$("esqueci").onclick=tentar(async()=>{const em=$("email").value;if(!em){$("auth-err").textContent="Escreva o seu email primeiro.";return}await sendPasswordResetEmail(auth,em);toast("Enviámos um email para redefinir a palavra-passe.")});
 $("google").onclick=tentar(()=>signInWithPopup(auth,new GoogleAuthProvider()));
 $("sair").onclick=()=>signOut(auth);
 
@@ -30,7 +32,7 @@ onAuthStateChanged(auth,u=>{
   S.un.forEach(f=>f());S.un=[];
   $("auth").hidden=!!u;$("app").hidden=!u;
   if(!u){S.uid=null;return}
-  S.uid=u.uid;iniciarChat();$("quem").textContent=u.displayName||u.email;
+  S.uid=u.uid;iniciarChat();$("ola").textContent="Olá, "+(u.displayName||u.email).split(/[ @]/)[0];
   const sub=(n,k)=>onSnapshot(col(n),s=>{S[k]=s.docs.map(d=>({id:d.id,...d.data()}));render()});
   S.un=[sub("transacoes","tx"),sub("categorias","cats"),sub("recorrentes","rec"),sub("metas","metas")];
 });
@@ -44,7 +46,7 @@ tabs.forEach(b=>b.onclick=()=>{
 tabs[0].click();
 $("mes").value=S.mes;
 $("mes").onchange=e=>{S.mes=e.target.value||S.mes;render()};
-const hoje=()=>isoLocal();
+const hoje=()=>hojeISO();
 document.querySelector("#f-mov [name=data]").value=hoje();
 
 /* ---------- Dados ---------- */
@@ -60,7 +62,7 @@ $("f-mov").onsubmit=async e=>{
   e.preventDefault();const f=new FormData(e.target),cat=f.get("categoria").trim();
   await garantirCat(cat,f.get("tipo"));
   await addDoc(col("transacoes"),{tipo:f.get("tipo"),valor:+f.get("valor"),data:f.get("data"),categoria:cat,descricao:f.get("descricao").trim(),projecto:f.get("projecto").trim()});
-  e.target.reset();e.target.data.value=hoje();aviso("Movimento guardado.");
+  e.target.reset();e.target.data.value=hoje();toast("Movimento guardado.");
 };
 $("f-rec").onsubmit=async e=>{
   e.preventDefault();const f=new FormData(e.target),cat=f.get("categoria").trim();
@@ -75,23 +77,13 @@ $("lancar").onclick=async()=>{
 };
 document.addEventListener("click",e=>{
   const d=e.target.dataset?.del;if(!d)return;
-  const[n,id]=d.split(":");if(confirm("Apagar este registo?"))deleteDoc(ref(n,id)).then(()=>aviso("Registo apagado."));
+  const[n,id]=d.split(":");if(confirm("Apagar este registo?"))deleteDoc(ref(n,id));
 });
 document.addEventListener("change",e=>{
   const id=e.target.dataset?.lim;if(id)setDoc(ref("categorias",id),{limite:+e.target.value||0},{merge:true});
 });
 
 /* ---------- Vistas ---------- */
-$("q").oninput=$("ft").onchange=()=>render();
-$("f-meta").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);await addDoc(col("metas"),{nome:f.get("nome").trim(),alvo:+f.get("alvo"),prazo:f.get("prazo"),actual:0});e.target.reset();aviso("Meta criada.")};
-document.addEventListener("click",async e=>{ // depósito: vira despesa em Poupança e soma na meta
-  const id=e.target.dataset?.depB;if(!id)return;
-  const v=+document.querySelector(`[data-dep="${id}"]`).value,mt=S.metas.find(x=>x.id===id);
-  if(!(v>0))return aviso("Escreva um valor maior que zero.");
-  await garantirCat("Poupança","despesa");
-  await addDoc(col("transacoes"),{tipo:"despesa",valor:v,data:hoje(),categoria:"Poupança",descricao:"Depósito: "+mt.nome,projecto:"Meta: "+mt.nome});
-  await setDoc(ref("metas",id),{actual:increment(v)},{merge:true});aviso("Depósito registado.");
-});
 function barras(l){
   const ds=despesas(l),tot=sum(ds);
   return porCat(ds).map(([c,v])=>{
@@ -101,21 +93,20 @@ function barras(l){
 }
 
 function render(){
-  const l=mTx(),g=sum(ganhos(l)),d=sum(despesas(l));
-  $("cards").innerHTML=`<div class="c"><span>Ganhos</span><b class="pos">${fmt(g)}</b></div><div class="c"><span>Despesas</span><b class="neg">${fmt(d)}</b></div><div class="c"><span>Saldo do mês</span><b class="${g>=d?"pos":"neg"}">${fmt(g-d)}</b></div>`;
+  const l=mTx(),{g,d,p}=calcMes(S.tx,S.mes);
+  $("cards").innerHTML=`<div class="c"><span>Ganhos</span><b class="pos">${fmt(g)}</b></div><div class="c"><span>Despesas</span><b class="neg">${fmt(d)}</b></div><div class="c"><span>Poupado</span><b>${fmt(p)}</b></div><div class="c"><span>Sobra</span><b class="${g>=d+p?"pos":"neg"}">${fmt(g-d-p)}</b></div>`;
   $("bars").innerHTML=barras(l);
-  const pr=projecao(S.tx,S.mes),sd=saude(S.tx,S.cats,S.mes),tp=g?(g-d)/g*100:0;
-  $("kpis").innerHTML=`<div class="c"><span>Taxa de poupança</span><b class="${tp>=20?"pos":tp<0?"neg":""}">${tp.toFixed(0)}%</b></div><div class="c"><span>Despesas previstas no fim do mês</span><b>${pr==null?"—":fmt(pr)}</b></div><div class="c"><span>Saúde financeira</span><b class="${sd>=70?"pos":sd!=null&&sd<40?"neg":""}">${sd==null?"—":sd+"/100"}</b></div>`;
-  const[y,mm]=S.mes.split("-").map(Number),ms=[...Array(6)].map((_,i)=>new Date(Date.UTC(y,mm-6+i,1)).toISOString().slice(0,7)),dd=ms.map(k=>calcMes(S.tx,k)),mx=Math.max(1,...dd.flatMap(x=>[x.g,x.d]));
-  $("trend").innerHTML=dd.map((x,i)=>`<div class="tc"><div class="pair"><i style="height:${x.g/mx*90}px" title="Ganhos ${fmt(x.g)}"></i><i style="height:${x.d/mx*90}px" title="Despesas ${fmt(x.d)}"></i></div><small>${ms[i].slice(5)}/${ms[i].slice(2,4)}</small></div>`).join("");
-  $("metas").innerHTML=S.metas.map(x=>{const p=Math.min(100,x.actual/x.alvo*100),falta=Math.max(0,x.alvo-x.actual),n=new Date();let sug="";if(x.prazo&&falta>0){const[ya,mb]=x.prazo.split("-").map(Number),k=(ya-n.getFullYear())*12+mb-(n.getMonth()+1);sug=k>0?`Poupe ${fmt(falta/k)} por mês até ${x.prazo}.`:"O prazo já passou."}return `<div class="meta"><b>${esc(x.nome)}</b><div class="pg"><i style="width:${p}%"></i></div><p>${fmt(x.actual)} de ${fmt(x.alvo)} (${p.toFixed(0)}%)</p><p class="empty">${p>=100?"Meta atingida!":sug}</p><div class="row"><input type="number" min="0.01" step="0.01" placeholder="Valor" aria-label="Depositar em ${esc(x.nome)}" data-dep="${x.id}"><button data-dep-b="${x.id}">Depositar</button><button class="ghost" data-del="metas:${x.id}">Apagar</button></div></div>`}).join("")||'<p class="empty">Sem metas. Crie a primeira acima, por exemplo um fundo de emergência.</p>';
   const f=folga(S.tx,S.cats,S.mes);
   $("hero").innerHTML=`<div class="hero"><small>${f.dias?"Pode gastar hoje":"Folga variável do mês"}</small><div class="big">${fmt(f.dias?f.dia:f.rest)}</div><p>${f.dias?`Faltam ${f.dias} dias. Renda e poupança ficam de fora.`:"Soma do que sobra nos limites variáveis."}</p></div>`;
   $("dicas").innerHTML=dicas(S.tx,S.cats,S.mes,fmt).map(x=>`<div class="tip"><div class="av">M</div><div>${esc(x)}</div></div>`).join("");
+  const sa=saude(S.tx,S.cats,S.mes);
+  $("saude").innerHTML=`<div class="ring" style="--p:${sa.pts}"><b>${sa.pts}</b></div><div><h3>Saúde financeira: ${sa.nivel}</h3><ul class="kpi"><li>Poupança <b>${Math.round(sa.taxa*100)}%</b> <small>meta 20%</small></li><li>Limites respeitados <b>${Math.round(sa.disc*100)}%</b></li><li>Reserva <b>${sa.meses.toFixed(1)} meses</b> <small>meta 3</small></li></ul></div>`;
+  const sr=serie(S.tx,S.mes),mx=Math.max(1,...sr.flatMap(x=>[x.g,x.d]));
+  $("trend").innerHTML=sr.map(x=>`<div class="tc"><div class="tb"><i class="g" style="height:${x.g/mx*100}%" title="Ganhos ${fmt(x.g)}"></i><i class="s" style="height:${x.d/mx*100}%" title="Despesas ${fmt(x.d)}"></i></div><small>${x.mes.slice(5)}/${x.mes.slice(2,4)}</small></div>`).join("");
+  $("metas-lista").innerHTML=S.metas.map(m=>{const i=metaInfo(m,S.tx);return `<div class="meta"><div class="bl"><b>${esc(m.nome)}</b><span>${fmt(i.atual)} de ${fmt(m.alvo)}</span></div><div class="bar"><i style="width:${i.pct}%"></i></div><p class="empty">${i.falta?`Faltam ${fmt(i.falta)}. Poupe ${fmt(i.mensal)} por mês até ${esc(m.prazo)}.`:"Meta alcançada! Parabéns."}</p><div class="row"><input type="number" min="1" placeholder="Valor a poupar" data-c="${m.id}" aria-label="Valor a poupar em ${esc(m.nome)}"><button data-poup="${m.id}">Poupar</button><button class="ghost" data-del="metas:${m.id}">Apagar</button></div></div>`}).join("")||'<p class="empty">Crie a primeira meta: fundo de emergência, curso, viagem...</p>';
   $("cats").innerHTML=S.cats.map(c=>`<option value="${esc(c.nome)}">`).join("");
 
-  const q=$("q").value.toLowerCase(),fl=l.filter(t=>(!$("ft").value||t.tipo===$("ft").value)&&(!q||[t.descricao,t.categoria,t.projecto].join(" ").toLowerCase().includes(q)));
-  $("lista").innerHTML=th("Data","Descrição","Categoria","Projecto","#Valor","")+(fl.map(t=>`<tr><td>${esc(t.data)}</td><td>${esc(t.descricao)}</td><td>${esc(t.categoria)}</td><td>${esc(t.projecto)}</td><td class="n ${t.tipo==="ganho"?"pos":"neg"}">${t.tipo==="ganho"?"+":"−"}${fmt(t.valor)}</td><td><button data-del="transacoes:${t.id}">Apagar</button></td></tr>`).join("")||'<tr><td colspan="6" class="empty">Nenhum movimento neste mês.</td></tr>');
+  $("lista").innerHTML=th("Data","Descrição","Categoria","Projecto","#Valor","")+(l.map(t=>`<tr><td>${esc(t.data)}</td><td>${esc(t.descricao)}</td><td>${esc(t.categoria)}</td><td>${esc(t.projecto)}</td><td class="n ${t.tipo==="ganho"?"pos":"neg"}">${t.tipo==="ganho"?"+":"−"}${fmt(t.valor)}</td><td><button data-del="transacoes:${t.id}">Apagar</button></td></tr>`).join("")||'<tr><td colspan="6" class="empty">Nenhum movimento neste mês.</td></tr>');
 
   $("cat-lista").innerHTML=th("Categoria","Tipo","#Limite mensal (MZN)")+(S.cats.map(c=>`<tr><td>${esc(c.nome)}</td><td>${c.tipo}</td><td class="n">${c.tipo==="despesa"?`<input type="number" min="0" step="0.01" data-lim="${c.id}" value="${c.limite||0}" aria-label="Limite de ${esc(c.nome)}">`:"—"}</td></tr>`).join("")||'<tr><td colspan="3" class="empty">As categorias aparecem quando registar o primeiro movimento.</td></tr>');
 
@@ -191,3 +182,15 @@ async function perguntar(texto){
 }
 $("f-chat").onsubmit=e=>{e.preventDefault();const v=$("inp").value.trim();if(v){$("inp").value="";perguntar(v)}};
 document.querySelectorAll(".chip").forEach(b=>b.onclick=()=>perguntar(b.textContent));
+
+/* ---------- Metas e avisos ---------- */
+$("f-meta").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);await addDoc(col("metas"),{nome:f.get("nome").trim(),alvo:+f.get("alvo"),prazo:f.get("prazo")});e.target.reset();toast("Meta criada.")};
+document.addEventListener("click",async e=>{
+  const id=e.target.dataset?.poup;if(!id)return;
+  const v=+document.querySelector(`[data-c="${id}"]`).value,m=S.metas.find(x=>x.id===id);
+  if(!(v>0))return toast("Indique o valor a poupar.");
+  await garantirCat("Poupança","despesa");
+  await addDoc(col("transacoes"),{tipo:"despesa",valor:v,data:hoje(),categoria:"Poupança",descricao:"Meta: "+m.nome,projecto:"",metaId:id});
+  toast("Poupança registada na meta.");
+});
+let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),2600)}
