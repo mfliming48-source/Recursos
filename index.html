@@ -44,22 +44,27 @@
 </main>
 
 <div id="app" hidden>
-  <header>
-    <h1>Meus Recursos</h1>
-    <span id="ola" class="ola"></span>
-    <input type="month" id="mes" aria-label="Mês">
-    <button id="sair" class="ghost">Sair</button>
-  </header>
-  <nav id="tabs">
-    <button data-t="mentor">Mentor</button>
-    <button data-t="resumo">Resumo</button>
-    <button data-t="mov">Movimentos</button>
-    <button data-t="metas">Metas</button>
-    <button data-t="cat">Categorias</button>
-    <button data-t="rec">Recorrentes</button>
-    <button data-t="proj">Projectos</button>
-    <button data-t="rel">Relatório</button>
-  </nav>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="side-brand"><span class="mark">M</span><span>Meus <b>Recursos</b></span></div>
+      <p class="side-label">MENU PRINCIPAL</p>
+      <nav id="tabs">
+        <button data-t="resumo" aria-selected="true"><span>▦</span> Dashboard</button>
+        <button data-t="mov"><span>↔</span> Movimentos</button>
+        <button data-t="metas"><span>◎</span> Metas e poupanças</button>
+        <button data-t="cat"><span>▤</span> Orçamentos</button>
+        <button data-t="rec"><span>⟳</span> Recorrentes</button>
+        <button data-t="proj"><span>▱</span> Projectos</button>
+        <button data-t="rel"><span>▥</span> Relatórios</button>
+        <button data-t="mentor"><span>✧</span> Mentor financeiro</button>
+      </nav>
+      <div class="side-bottom"><div class="side-user"><span class="user-avatar">M</span><span id="ola" class="ola"></span></div><button id="sair" class="logout">↪ Sair</button></div>
+    </aside>
+    <main class="main-area">
+      <header class="topbar">
+        <div><span class="eyebrow">GESTÃO FINANCEIRA PESSOAL</span><h1 id="page-title">Dashboard</h1></div>
+        <div class="top-actions"><label class="month-label">Período<input type="month" id="mes" aria-label="Mês"></label><span class="top-avatar">M</span></div>
+      </header>
 
   <section class="tab" id="t-mentor">
     <div id="msgs" aria-live="polite"></div>
@@ -75,17 +80,16 @@
     </form>
   </section>
 
-  <section class="tab" id="t-resumo" hidden>
+  <section class="tab dashboard-tab" id="t-resumo" hidden>
+    <div class="welcome-row"><div><h2>Visão geral</h2><p>Acompanhe a sua vida financeira num só lugar.</p></div><button class="primary-action" data-go="mov">＋ Novo movimento</button></div>
     <div id="hero"></div>
     <div id="cards" class="cards"></div>
-    <div id="saude" class="saude"></div>
-    <h2>Dicas do mentor</h2>
-    <div id="dicas"></div>
-    <h2>Despesas por categoria</h2>
-    <div id="bars"></div>
-    <h2>Últimos 6 meses</h2>
-    <div class="legend"><span class="g">Ganhos</span><span class="s">Despesas</span></div>
-    <div id="trend" class="trend"></div>
+    <div class="dashboard-grid">
+      <section class="panel chart-panel"><div class="panel-heading"><div><h2>Despesas por categoria</h2><p>Distribuição dos gastos no período seleccionado</p></div></div><div id="bars"></div></section>
+      <section class="panel health-panel"><div class="panel-heading"><div><h2>Saúde financeira</h2><p>Indicadores da sua gestão</p></div></div><div id="saude" class="saude"></div><h3 class="subheading">Dicas do mentor</h3><div id="dicas"></div></section>
+    </div>
+    <section class="panel trend-panel"><div class="panel-heading"><div><h2>Evolução financeira</h2><p>Ganhos e despesas dos últimos seis meses</p></div><div class="legend"><span class="g">Ganhos</span><span class="s">Despesas</span></div></div><div id="trend" class="trend"></div></section>
+    <section class="panel recent-panel"><div class="panel-heading"><div><h2>Movimentos recentes</h2><p>Últimos registos financeiros</p></div><button class="text-action" data-go="mov">Ver todos →</button></div><div class="scroll"><table id="recent-list"></table></div></section>
   </section>
 
   <section class="tab" id="t-mov" hidden>
@@ -142,6 +146,8 @@
     </div>
     <article id="relatorio"></article>
   </section>
+    </main>
+  </div>
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>

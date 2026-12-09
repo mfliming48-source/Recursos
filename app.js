@@ -42,6 +42,12 @@ const tabs=[...document.querySelectorAll("#tabs button")];
 tabs.forEach(b=>b.onclick=()=>{
   document.querySelectorAll(".tab").forEach(s=>s.hidden=s.id!=="t-"+b.dataset.t);
   tabs.forEach(x=>x.setAttribute("aria-selected",x===b));
+  const titles={resumo:"Dashboard",mov:"Movimentos",metas:"Metas e poupanças",cat:"Orçamentos",rec:"Recorrentes",proj:"Projectos",rel:"Relatórios",mentor:"Mentor financeiro"};
+  $("page-title").textContent=titles[b.dataset.t]||"Meus Recursos";
+});
+document.addEventListener("click",e=>{
+  const go=e.target.closest("[data-go]")?.dataset.go;
+  if(go)tabs.find(b=>b.dataset.t===go)?.click();
 });
 tabs[0].click();
 $("mes").value=S.mes;
@@ -105,6 +111,9 @@ function render(){
   $("trend").innerHTML=sr.map(x=>`<div class="tc"><div class="tb"><i class="g" style="height:${x.g/mx*100}%" title="Ganhos ${fmt(x.g)}"></i><i class="s" style="height:${x.d/mx*100}%" title="Despesas ${fmt(x.d)}"></i></div><small>${x.mes.slice(5)}/${x.mes.slice(2,4)}</small></div>`).join("");
   $("metas-lista").innerHTML=S.metas.map(m=>{const i=metaInfo(m,S.tx);return `<div class="meta"><div class="bl"><b>${esc(m.nome)}</b><span>${fmt(i.atual)} de ${fmt(m.alvo)}</span></div><div class="bar"><i style="width:${i.pct}%"></i></div><p class="empty">${i.falta?`Faltam ${fmt(i.falta)}. Poupe ${fmt(i.mensal)} por mês até ${esc(m.prazo)}.`:"Meta alcançada! Parabéns."}</p><div class="row"><input type="number" min="1" placeholder="Valor a poupar" data-c="${m.id}" aria-label="Valor a poupar em ${esc(m.nome)}"><button data-poup="${m.id}">Poupar</button><button class="ghost" data-del="metas:${m.id}">Apagar</button></div></div>`}).join("")||'<p class="empty">Crie a primeira meta: fundo de emergência, curso, viagem...</p>';
   $("cats").innerHTML=S.cats.map(c=>`<option value="${esc(c.nome)}">`).join("");
+
+  const recentes=[...S.tx].sort((a,b)=>(b.data||"").localeCompare(a.data||"")).slice(0,6);
+  $("recent-list").innerHTML=th("Data","Descrição","Categoria","#Valor")+(recentes.map(t=>`<tr><td>${esc(t.data)}</td><td>${esc(t.descricao||"—")}</td><td>${esc(t.categoria)}</td><td class="n ${t.tipo==="ganho"?"pos":"neg"}">${t.tipo==="ganho"?"+":"−"}${fmt(t.valor)}</td></tr>`).join("")||'<tr><td colspan="4" class="empty">Ainda não existem movimentos registados.</td></tr>');
 
   $("lista").innerHTML=th("Data","Descrição","Categoria","Projecto","#Valor","")+(l.map(t=>`<tr><td>${esc(t.data)}</td><td>${esc(t.descricao)}</td><td>${esc(t.categoria)}</td><td>${esc(t.projecto)}</td><td class="n ${t.tipo==="ganho"?"pos":"neg"}">${t.tipo==="ganho"?"+":"−"}${fmt(t.valor)}</td><td><button data-del="transacoes:${t.id}">Apagar</button></td></tr>`).join("")||'<tr><td colspan="6" class="empty">Nenhum movimento neste mês.</td></tr>');
 

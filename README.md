@@ -1,25 +1,44 @@
-# Meus Recursos
+# Meus Recursos 2.0
 
-Gestão de ganhos, despesas, limites, recorrentes e projectos, com relatório mensal (PDF e CSV).
-Front-end estático no GitHub Pages; login e dados no Firebase (plano gratuito).
+Aplicação web de gestão financeira pessoal em português (MZN), com autenticação Firebase e dados isolados por utilizador no Cloud Firestore.
 
-## Configurar o Firebase
-1. Em https://console.firebase.google.com crie um projecto.
-2. **Authentication > Método de início de sessão**: active Email/palavra-passe (e Google, se quiser).
-3. **Firestore Database**: crie a base de dados em modo de produção.
-4. **Firestore > Regras**: cole o conteúdo de `firestore.rules` e publique.
-5. **Definições do projecto > As suas apps > Web (</>)**: registe a app e copie a configuração para `firebase-config.js`.
+## Funcionalidades existentes
+- Autenticação por email/palavra-passe e Google.
+- Dashboard com ganhos, despesas, poupança e saldo do mês.
+- Indicador de saúde financeira, dicas e limite diário estimado.
+- Gráfico de despesas por categoria e evolução dos últimos seis meses.
+- Lista de movimentos recentes.
+- Movimentos, categorias e limites mensais.
+- Metas de poupança, movimentos recorrentes e projectos.
+- Mentor financeiro baseado em regras locais.
+- Relatório para impressão/PDF e exportação CSV.
+
+## Tecnologias
+HTML, CSS e JavaScript ES Modules; Firebase Authentication; Cloud Firestore; Chart-free visualizações CSS; GitHub Pages.
+
+## Configuração Firebase
+1. Abra Firebase Console e seleccione o projecto `recursos-14652` ou o seu projecto.
+2. Em Authentication, active Email/Password e, se utilizar, Google.
+3. Crie/active Cloud Firestore.
+4. Em Firestore > Rules, publique o conteúdo de `firestore.rules`.
+5. Em Authentication > Settings > Authorized domains, adicione o domínio `mfliming48-source.github.io`.
+6. Confirme a configuração em `firebase-config.js`. O `apiKey` da aplicação web é um identificador público; a segurança depende das regras do Firestore e das definições de Authentication.
 
 ## Publicar no GitHub Pages
-1. Crie um repositório e envie estes ficheiros:
-   `git init && git add . && git commit -m "Meus Recursos" && git branch -M main && git remote add origin <URL> && git push -u origin main`
-2. No repositório: **Settings > Pages > Deploy from a branch > main / (root)**.
-3. No Firebase: **Authentication > Definições > Domínios autorizados** e adicione `SEU-UTILIZADOR.github.io`.
+1. Extraia o ZIP.
+2. Envie os ficheiros da pasta para a raiz do repositório `Recursos`.
+3. No GitHub, abra Settings > Pages.
+4. Escolha Deploy from a branch, branch `main`, pasta `/ (root)`.
+5. Aguarde o workflow de publicação e abra `https://mfliming48-source.github.io/Recursos/`.
 
-O site fica em `https://SEU-UTILIZADOR.github.io/NOME-DO-REPOSITORIO/`.
+Não publique ficheiros de service account, chaves privadas ou segredos de servidor.
 
-## Como usar
-- **Recorrentes**: registe o salário e as despesas fixas; em cada mês, carregue em *Lançar recorrentes* (não duplica).
-- **Movimentos**: ganhos e despesas. Escreva uma categoria nova e ela é criada.
-- **Categorias**: defina o limite mensal; o Resumo avisa aos 80% e aos 100%.
-- **Relatório**: escolha o mês e carregue em *Exportar PDF* (na janela de impressão, escolha "Guardar como PDF").
+## Compatibilidade de dados
+A aplicação mantém os nomes de colecções e o formato actual:
+`users/{uid}/transacoes`, `categorias`, `recorrentes` e `metas`.
+Assim, os registos existentes permanecem no mesmo caminho do Firestore.
+
+## Notas
+- O mentor actual interpreta comandos por regras locais; não chama um modelo de IA externo.
+- O PDF é gerado através da função de impressão do navegador (escolha “Guardar como PDF”).
+- A exportação CSV inclui os movimentos do mês seleccionado.
